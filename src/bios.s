@@ -503,13 +503,10 @@ system_return:
         tst.b   PV_STATE
         bne     start_demo
         move.b  #1,PV_STATE
-        cmp.b   #1,(HDR_EYECATCH).w       | game supplies its own boot logo?
-        bne     start_demo
-        move.b  #1,BIOS_USER_REQUEST
-        clr.b   BIOS_USER_MODE
-        move.b  #0x80,BIOS_SYSTEM_MODE
-        jmp     (HDR_USER).w
-
+        | No eye-catcher request (1) here, also when the header asks the
+        | game to draw its own boot logo ($114 = 1): a CD system goes from
+        | request 0 straight to the demo.  NAM-1975 waits forever in its
+        | request 1 code for $10FE8C to be cleared.
 start_demo:
         move.b  #2,BIOS_USER_REQUEST
         move.b  #1,BIOS_USER_MODE
