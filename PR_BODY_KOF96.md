@@ -16,9 +16,9 @@ The loading screen data this game leaves at `$120000` has flags `$0002`, one id 
 - **id 4** = `{ VRAM address.w, width.w, height.w, frames.w, time.w, frames of width × height tiles }`: an animated block of the text map. The next frame is shown every `time` 75ths of a second. It does not run when flag bit 2 is set ("no animation").
   - Interrupts are off while the BIOS loads, so the video frames are counted in the progress callback (once per sector) from the raster line counter (`REG_LSPCMODE` >> 7): when it is lower than at the last call, a new frame has begun. Frames spent seeking are not counted.
 - **Text tiles larger than the save area** are put in but not kept, so they are not put back after the load. The watchdog is served during this long copy: without it, the console was reset in the middle of the load.
-  - This game puts its own text tiles back after the load: the text tiles during the following match are identical to those of 2.7, which never touched them.
+  - This game puts its own text tiles back after the load: the text tiles during the following match are identical to those of a build that refuses the block (as 2.7 and #1 do) and so never touches them.
   - A game that relied on the restore and had more than `$6000` bytes of tiles would see the loading screen tiles after the load. I did not find space for a larger save area.
-- New variables at `$11C006`-`$11C00F` (after `GS_PALSAVE`). In the games below this RAM is zero under both 2.7 and Universe BIOS.
+- New variables at `$11C006`-`$11C00F` (after `GS_PALSAVE`). I only checked KOF96 for other uses of this RAM: there it is zero under both 2.7 and Universe BIOS.
 
 ## Where the information came from
 
