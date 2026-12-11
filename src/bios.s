@@ -699,9 +699,12 @@ cdda_poll:
         tst.b   WIN_BUSY
         bne     9f
         move.b  #4,REG_TRANSAREA        | window -> Z80 RAM
-        add.l   d0,d0
-        lea     UPLOAD_ZONE+1,a0
-        adda.l  d0,a0
+        lea     UPLOAD_ZONE+1,a0        | two window bytes per Z80 byte.  Add
+        adda.l  d0,a0                   | twice instead of doubling d0: for
+        adda.l  d0,a0                   | addresses from 0x8000 that would
+                                        | leave 1 in the upper word of d0, and
+                                        | some games keep using d0 after
+                                        | SYSTEM_IO with only its low word set
         tst.b   PV_HLE
         beq     3f
         | emulator-assisted mode: watch for a change
