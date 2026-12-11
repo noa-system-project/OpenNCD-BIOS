@@ -1,5 +1,13 @@
 # OpenNCD BIOS
 
+> **This is a modified version of OpenNCD BIOS, maintained by the NOA System project.** It is not the original release.
+> Upstream: [Imaha486/OpenNCD-BIOS](https://github.com/Imaha486/OpenNCD-BIOS). This fork is version `2.7-noa.1`, based on upstream 2.7.
+> Changes from upstream 2.7 (see [CHANGELOG.md](CHANGELOG.md)):
+> - The text tiles of a game's own loading screen (data at `$120000`, id 1) are copied byteswapped.
+> - The visible text map is blanked when such a loading screen ends.
+> - The build workflow creates draft releases.
+> Please report problems with this version to the NOA System project, not to the upstream author.
+
 An original, clean-room replacement system ROM ("BIOS") for **emulated** NEOGEO CD hardware.
 
 [日本語版 README はこちら](README_ja.md)

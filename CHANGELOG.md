@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.7-noa.1 (NOA System fork)
+
+A modified version of 2.7 made by the NOA System project; not an upstream release. Found with Bakumatsu Roman: Gekka no Kenshi 1 and 2 in the Geolith libretro core (hardware mode).
+
+- Fixed: the text tiles of a game's own loading screen (id 1 of the data at `$120000`) are now copied byteswapped. They are stored like the regular fix graphics format but byteswapped (NeoGeo Development Wiki, "Logo file"). Without this every pair of tile lines was swapped and the lettering of these games' loading screens looked torn.
+- Fixed: when such a loading screen ends, the visible part of the text map (columns 1-38, rows 2-29) is blanked with tile `$FF` before the tiles and palettes it borrowed are put back. Until then the game's map still showed the loading screen and the old tiles appeared through it for about half a second. The blank area was taken from what the game finds in VRAM after such a load under another system ROM, compared from the outside in an emulator; no system ROM code was examined.
+- Changed (fork only): the build workflow also runs for the `noa` branch and creates draft releases.
+
 ## 2.7
 
 Found with Art of Fighting 3 (Ryuuko no Ken Gaiden), which showed text but no sprites in NeoRaine 1.4.3.

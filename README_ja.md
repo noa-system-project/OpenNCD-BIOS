@@ -1,5 +1,13 @@
 # OpenNCD BIOS
 
+> **これは NOA System のプロジェクトが手を入れた、OpenNCD BIOS の改変版です。** オリジナルの配布物ではありません。
+> 上流：[Imaha486/OpenNCD-BIOS](https://github.com/Imaha486/OpenNCD-BIOS)。この fork の版は `2.7-noa.1` で、上流の 2.7 が元です。
+> 上流の 2.7 からの変更（[CHANGELOG.md](CHANGELOG.md)）：
+> - ゲームが用意するロード画面（`$120000` のデータ、id 1）の文字の tile を、byte を入れ替えて写します。
+> - そのロード画面が終わる時に、見えている文字の地図を空白にします。
+> - build の workflow は draft の Release を作ります。
+> この版の不具合は、上流の作者ではなく NOA System のプロジェクトへ知らせてください。
+
 **エミュレータ用**に、ゼロから書き起こした NEOGEO CD 互換システム ROM（BIOS）です。
 
 [English README](README.md)
