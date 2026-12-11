@@ -92,6 +92,10 @@
         .equ    GS_FIXSAVE,     0x115E06        | text tile bytes 0..0x5FFF
         .equ    GS_PALSAVE,     0x11BE06        | palettes 0..15
         .equ    GS_MAPSAVE,     0x112800        | text map, 40 * 32 words
+        .equ    GS_ANIM,        0x11C006        | id 4 data while it runs, or 0
+        .equ    GS_AFRAME,      0x11C00A        | id 4: frame shown
+        .equ    GS_ACOUNT,      0x11C00C        | id 4: time left, 1/300 s
+        .equ    GS_ALINE,       0x11C00E        | id 4: raster line last seen
         .equ    DEFER_N,        PV_BASE+0xCF
         .equ    DEFER_LIST,     PV_BASE+0xD0    | up to 8 entry pointers
 
@@ -1495,16 +1499,27 @@ ls_end:
         rts
 
 | A game with its own loading screen can leave data for it at 0x120000:
-| a non-zero word, then a table of { id, pointer } pairs ending with
+| a word of flags, then a table of { id, pointer } pairs ending with
 | 0xFFFFFFFF.
 |   id 1 -> { window offset.l, bytes.l, text tiles }   shown while loading
 |   id 2 -> { palette number.w, 16 colours }
+|   id 3 -> { VRAM address.w, width.w, height.w, tiles row by row }
+|           a block of the text map
+|   id 4 -> { VRAM address.w, width.w, height.w, frames.w, time.w,
+|             frames of width * height tiles }
+|           a block of the text map that shows the next frame every
+|           <time> 75ths of a second (flag bit 2: not animated).  The unit
+|           is a guess from one game: The King of Fighters '96 has 5 and
+|           changes frames every 4 video frames.
 | The tiles and palettes they replace are put back when the load is over.
+| Tiles that do not fit the save area (more than 0x6000 bytes, as in The
+| King of Fighters '96) are shown but not put back.
 | Other ids are left alone.
 gs_begin:
         movem.l d0-d3/a0-a3,-(sp)
         clr.b   GS_ON
         clr.w   GS_FIXLEN
+        clr.l   (GS_ANIM).l
         tst.w   (0x120000).l
         beq     gb_out
         lea     (GS_TABLE).l,a0         | is this really such a table?
@@ -1561,7 +1576,11 @@ gs_begin:
 41:     move.w  (a0)+,(a1)+
         dbra    d0,41b
         bra     4b
-5:      cmp.l   #1,d0
+5:      cmp.l   #3,d0                   | a block of the text map
+        beq     gb_map
+        cmp.l   #4,d0                   | an animated block
+        beq     gb_anim
+        cmp.l   #1,d0
         bne     4b
         tst.w   GS_FIXLEN               | text tiles (one block)
         bne     4b
@@ -1574,8 +1593,10 @@ gs_begin:
         beq     4b
         move.l  d0,d2
         add.l   d1,d2
-        cmp.l   #0x6000,d2
+        cmp.l   #0x20000,d2             | the text tile memory
         bhi     4b
+        cmp.l   #0x6000,d2
+        bhi     gb_nosave               | too big to keep
         move.w  d0,GS_FIXPOS
         move.w  d1,GS_FIXLEN
         st      WIN_BUSY
@@ -1599,14 +1620,126 @@ gs_begin:
         move.b  d0,REG_BUSREL_FIX
         clr.b   WIN_BUSY
         bra     4b
+| text tiles that do not fit the save area: put in, nothing kept
+gb_nosave:
+        st      WIN_BUSY
+        move.b  #5,REG_TRANSAREA
+        move.b  d0,REG_BUSREQ_FIX
+        add.l   d0,d0
+        lea     UPLOAD_ZONE+1,a1
+        adda.l  d0,a1
+        subq.w  #1,d1
+        moveq   #0,d2                   | byte index
+7:      move.b  d0,REG_WATCHDOG         | a long copy
+        move.l  d2,d3                   | byteswapped, as above
+        eor.w   #1,d3
+        move.b  (a0,d3.l),(a1)
+        addq.l  #2,a1
+        addq.l  #1,d2
+        dbra    d1,7b
+        move.b  d0,REG_BUSREL_FIX
+        clr.b   WIN_BUSY
+        bra     4b
+gb_map: move.w  (a0)+,d1
+        move.w  (a0)+,d2
+        move.w  (a0)+,d3
+        bsr     gs_draw_map
+        bra     4b
+gb_anim:
+        btst    #2,(0x120001).l         | flag: no animation
+        bne     4b
+        move.l  a0,(GS_ANIM).l
+        clr.w   (GS_AFRAME).l
+        move.w  8(a0),d0
+        lsl.w   #2,d0                   | 75ths -> 300ths of a second
+        move.w  d0,(GS_ACOUNT).l
+        move.w  #0xFFFF,(GS_ALINE).l
+        bsr     gs_anim_draw
+        bra     4b
 gb_out: movem.l (sp)+,d0-d3/a0-a3
         rts
+
+| a0 -> tiles, d1 = VRAM address, d2 = width, d3 = height.  a0 moves on.
+gs_draw_map:
+        movem.l d0-d3,-(sp)
+        move.w  VRAM_MOD,-(sp)
+        cmp.w   #40,d2
+        bhi     9f
+        cmp.w   #32,d3
+        bhi     9f
+        move.w  #32,VRAM_MOD            | along a row of the map
+        subq.w  #1,d3
+        bmi     9f
+1:      move.w  d1,VRAM_ADDR
+        move.w  d2,d0
+        subq.w  #1,d0
+        bmi     3f
+2:      move.w  (a0)+,VRAM_RW
+        dbra    d0,2b
+3:      addq.w  #1,d1
+        dbra    d3,1b
+9:      move.w  (sp)+,VRAM_MOD
+        movem.l (sp)+,d0-d3
+        rts
+
+| draw frame GS_AFRAME of the id 4 block at GS_ANIM
+gs_anim_draw:
+        movem.l d0-d4/a0,-(sp)
+        movea.l (GS_ANIM).l,a0
+        move.w  (a0)+,d1
+        move.w  (a0)+,d2
+        move.w  (a0)+,d3
+        addq.l  #4,a0                   | frames, ticks
+        move.w  d2,d0
+        mulu    d3,d0
+        add.w   d0,d0                   | bytes per frame
+        move.w  (GS_AFRAME).l,d4
+        mulu    d4,d0
+        adda.l  d0,a0
+        bsr     gs_draw_map
+        movem.l (sp)+,d0-d4/a0
+        rts
+
+| called for every sector while a game's loading screen is up.  Interrupts
+| are off during the load, so video frames are counted from the raster
+| line counter: when it is lower than at the last call, a new frame has
+| begun (5/300 s).  Sectors come more than once per frame while the drive
+| reads; frames spent seeking are not counted.
+gs_anim_tick:
+        tst.l   (GS_ANIM).l
+        beq     9f
+        movem.l d0-d1/a0,-(sp)
+        move.w  REG_LSPCMODE,d0
+        lsr.w   #7,d0                   | raster line
+        move.w  (GS_ALINE).l,d1
+        move.w  d0,(GS_ALINE).l
+        cmp.w   d1,d0
+        bcc     8f                      | same frame
+        subq.w  #5,(GS_ACOUNT).l
+        bgt     8f
+        movea.l (GS_ANIM).l,a0
+        move.w  8(a0),d0
+        lsl.w   #2,d0
+        add.w   d0,(GS_ACOUNT).l
+        bgt     2f
+        move.w  d0,(GS_ACOUNT).l        | far behind: start over
+2:
+        move.w  (GS_AFRAME).l,d0
+        addq.w  #1,d0
+        cmp.w   6(a0),d0
+        bcs     1f
+        moveq   #0,d0
+1:      move.w  d0,(GS_AFRAME).l
+        bsr     gs_anim_draw
+8:      movem.l (sp)+,d0-d1/a0
+9:      rts
 
 gs_end:
         tst.b   GS_ON
         beq     9f
         movem.l d0-d2/a0-a1,-(sp)
         clr.b   GS_ON
+        clr.l   (GS_ANIM).l
         | The game's text map still shows its loading screen.  Put back the
         | map it had before the load, before the tiles and palettes under it
         | are put back, or the old tiles show through the loading screen map
@@ -1669,7 +1802,8 @@ ls_progress:
         beq     3f
         bsr     load_screen_progress
         bra     4f
-3:      movem.l d2-d7/a0-a6,-(sp)       | the game's routine.  It may use the
+3:      bsr     gs_anim_tick            | the game's id 4 block
+        movem.l d2-d7/a0-a6,-(sp)       | the game's routine.  It may use the
         move.b  WIN_BUSY,d7             | transfer window itself: hand it over
         beq     31f                     | closed and open it again afterwards
         bsr     sink_close
