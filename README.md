@@ -1,11 +1,18 @@
 # OpenNCD BIOS
 
-> **This is a modified version of OpenNCD BIOS, maintained by the NOA System project.** It is not the original release.
-> Upstream: [Imaha486/OpenNCD-BIOS](https://github.com/Imaha486/OpenNCD-BIOS). This fork is version `2.7-noa.1`, based on upstream 2.7.
+> **OpenNCD BIOS NoaCustom: a modified version of OpenNCD BIOS, maintained by the NOA System project.** It is not the original release.
+> Upstream: [Imaha486/OpenNCD-BIOS](https://github.com/Imaha486/OpenNCD-BIOS). This is NoaCustom v1, based on upstream 2.7.
+>
 > Changes from upstream 2.7 (see [CHANGELOG.md](CHANGELOG.md)):
-> - The text tiles of a game's own loading screen (data at `$120000`, id 1) are copied byteswapped.
-> - The visible text map is blanked when such a loading screen ends.
-> - The build workflow creates draft releases.
+> - Loading screens that a game brings along at `$120000` (hardware mode): the text tiles (id 1) are copied byteswapped, the text map blocks (ids 3 and 4) are drawn, and the text map the game had before the load is put back when the load ends.
+> - Ninja Combat: `SYSTEM_IO` keeps the upper word of `d0` clear in its CD-DA poll.
+> - NAM-1975: the boot logo is not handed to the game (no USER request 1).
+> - Boot: the sample memory is cleared about four times faster, while the drive spins up. The first sector is read about 2.5 seconds earlier.
+> - The build workflow creates draft releases for `noacustom-v*` tags.
+>
+> **Using it with NOA System:** each release has one zip, `OpenNCD_BIOS_NoaCustom_v<N>.zip`. Put the `openncd.bin` in it into NOA's `Library/Firmware/` without renaming it.
+> **For now this is for trying it out in NOA developer builds only.** Current NOA accepts `openncd.bin` only in its developer builds (as a trial BIOS). Regular builds still need upstream OpenNCD BIOS 2.1 (`openncd-2.1.bin`) or Universe BIOS CD 3.3 until a NOA update accepts this version.
+>
 > Please report problems with this version to the NOA System project, not to the upstream author.
 
 An original, clean-room replacement system ROM ("BIOS") for **emulated** NEOGEO CD hardware.

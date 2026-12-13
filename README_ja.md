@@ -1,11 +1,18 @@
 # OpenNCD BIOS
 
-> **これは NOA System のプロジェクトが手を入れた、OpenNCD BIOS の改変版です。** オリジナルの配布物ではありません。
-> 上流：[Imaha486/OpenNCD-BIOS](https://github.com/Imaha486/OpenNCD-BIOS)。この fork の版は `2.7-noa.1` で、上流の 2.7 が元です。
+> **OpenNCD BIOS NoaCustom：NOA System のプロジェクトが手を入れた、OpenNCD BIOS の改変版です。** オリジナルの配布物ではありません。
+> 上流：[Imaha486/OpenNCD-BIOS](https://github.com/Imaha486/OpenNCD-BIOS)。これは NoaCustom v1 で、上流の 2.7 が元です。
+>
 > 上流の 2.7 からの変更（[CHANGELOG.md](CHANGELOG.md)）：
-> - ゲームが用意するロード画面（`$120000` のデータ、id 1）の文字の tile を、byte を入れ替えて写します。
-> - そのロード画面が終わる時に、見えている文字の地図を空白にします。
-> - build の workflow は draft の Release を作ります。
+> - ゲームが `$120000` に用意するロード画面（hardware mode）：文字の tile（id 1）を byte を入れ替えて写し、文字の地図の block（id 3・4）を描き、ロードが終わる時にロードの前の文字の地図に戻します。
+> - 忍者コンバット：`SYSTEM_IO` の CD-DA の確かめで、`d0` の上の word を 0 のままにします。
+> - NAM-1975：起動の logo をゲームに渡しません（USER request 1 なし）。
+> - 起動：音の sample の memory を約 4 倍速く埋め、ドライブの回転待ちと重ねます。最初の sector を読むのが約 2.5 秒早くなります。
+> - build の workflow は、`noacustom-v*` の tag で draft の Release を作ります。
+>
+> **NOA System での使い方：** Release ごとに zip が 1 つ（`OpenNCD_BIOS_NoaCustom_v<N>.zip`）あります。中の `openncd.bin` を、名前を変えずに NOA の `Library/Firmware/` に置いてください。
+> **今は NOA の開発版の build で試すためだけの物です。** 今の NOA は、`openncd.bin` を開発版の build でだけ（試しの BIOS として）受けます。NOA の更新でこの版を受けるまでは、普通の build では上流の OpenNCD BIOS 2.1（`openncd-2.1.bin`）か Universe BIOS CD 3.3 が要ります。
+>
 > この版の不具合は、上流の作者ではなく NOA System のプロジェクトへ知らせてください。
 
 **エミュレータ用**に、ゼロから書き起こした NEOGEO CD 互換システム ROM（BIOS）です。

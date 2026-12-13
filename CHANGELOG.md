@@ -1,12 +1,16 @@
 # Changelog
 
-## 2.7-noa.1 (NOA System fork)
+## NoaCustom v1 (NOA System fork, based on 2.7)
 
-A modified version of 2.7 made by the NOA System project; not an upstream release. Found with Bakumatsu Roman: Gekka no Kenshi 1 and 2 in the Geolith libretro core (hardware mode).
+A modified version of 2.7 made by the NOA System project; not an upstream release. Tested in the Geolith libretro core (hardware mode) and, where noted, the NeoCD libretro core. Where another system ROM is mentioned, its behaviour was watched from the outside in an emulator; no system ROM code was examined.
 
-- Fixed: the text tiles of a game's own loading screen (id 1 of the data at `$120000`) are now copied byteswapped. They are stored like the regular fix graphics format but byteswapped (NeoGeo Development Wiki, "Logo file"). Without this every pair of tile lines was swapped and the lettering of these games' loading screens looked torn.
-- Fixed: when such a loading screen ends, the visible part of the text map (columns 1-38, rows 2-29) is blanked with tile `$FF` before the tiles and palettes it borrowed are put back. Until then the game's map still showed the loading screen and the old tiles appeared through it for about half a second. The blank area was taken from what the game finds in VRAM after such a load under another system ROM, compared from the outside in an emulator; no system ROM code was examined.
-- Changed (fork only): the build workflow also runs for the `noa` branch and creates draft releases.
+- Fixed: the text tiles of a game's own loading screen (id 1 of the data at `$120000`) are now copied byteswapped. They are stored like the regular fix graphics format but byteswapped (NeoGeo Development Wiki, "Logo file"). Without this every pair of tile lines was swapped and the lettering of the loading screens of Bakumatsu Roman: Gekka no Kenshi 1 and 2 looked torn.
+- Fixed: when such a loading screen ends, the text map the game had before the load is put back, before the tiles and palettes it borrowed. Until then the game's map still showed the loading screen and the old tiles appeared through it; after a won round in Gekka no Kenshi 2 the stage sprites also showed through. The map is kept at `$112800`-`$1131FF` during the load. Under Universe BIOS CD 3.3 the map right after such a load is the one the game had before it.
+- New: the text map blocks of a game's loading screen data (ids 3 and 4) are drawn. Id 3 is a still block, id 4 an animated one that shows its next frame every `time` 75ths of a second; flag bit 2 stops the animation (NeoGeo Development Wiki, "Logo file"). Text tiles larger than the save area (The King of Fighters '96 has `$A000` bytes) are put in without being kept. Without this the versus screen of The King of Fighters '96 stayed black.
+- Fixed: the CD-DA poll of `SYSTEM_IO` left 1 in the upper word of `d0` for sound driver addresses from `$8000`. Ninja Combat keeps using `d0` after the call and stopped with a bus error in the NeoCD core.
+- Fixed: the boot logo is no longer handed to a game that does its own eye-catcher (no USER request 1; `BIOS_USER_REQUEST` goes from 0 to 2, as under Universe BIOS CD 3.3). NAM-1975 waited for its request 1 to be answered and stayed on a black screen.
+- Changed: at boot the sample memory is cleared with `movep.l` (still one byte per bus cycle, four per instruction) instead of one `move.b` per loop pass, and the spin-up wait is counted from before the clear. The first sector is read about 2.5 seconds earlier (Geolith: frame 38 instead of 188). The memory holds the same contents afterwards.
+- Changed (fork only): the identification text in the ROM reads `NoaCustom v1` and says it is a modified version. The build workflow creates a draft release with one zip for `noacustom-v*` tags; normal builds only read the repository.
 
 ## 2.7
 

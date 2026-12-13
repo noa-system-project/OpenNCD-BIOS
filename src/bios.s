@@ -176,7 +176,7 @@ rom_start:
 | Identification
 |---------------------------------------------------------------------------
         .org    0x100
-        .ascii  "OpenNCD BIOS 2.7-noa.1 - clean-room CD system ROM for emulators. "
+        .ascii  "OpenNCD BIOS NoaCustom v1 - clean-room CD system ROM for emulators. "
         .ascii  "Modified version (NOA System fork), not the original release. "
         .ascii  "Original work, contains no SNK code. "
         .balign 2
