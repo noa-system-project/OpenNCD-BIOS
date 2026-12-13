@@ -1865,8 +1865,8 @@ lle_boot:
         move.w  #0x2100,sr
 
         bsr     ls_begin
-        bsr     pcm_silence
-        move.b  CD_TICK,d1              | let the drive spin up
+        move.b  CD_TICK,d1              | let the drive spin up (the sample
+        bsr     pcm_silence             | memory is cleared meanwhile)
 2:      move.b  d0,REG_WATCHDOG
         bsr     ls_tick
         move.b  CD_TICK,d0
@@ -1906,18 +1906,30 @@ lle_boot:
 | silence which stays put: zeroes would make a channel that runs into an
 | unused area drift away from the centre line.
 pcm_silence:
-        movem.l d0-d2/a0,-(sp)
+        movem.l d0-d3/a0,-(sp)
         st      WIN_BUSY
         move.b  #1,REG_TRANSAREA
         move.b  d0,REG_BUSREQ_PCM
+        move.l  #0x08080808,d3          | four bytes of silence
         moveq   #0,d2                   | bank
 1:      move.b  d2,REG_PCMBANK
         lea     UPLOAD_ZONE+1,a0
         moveq   #63,d1                  | 64 x 8 KiB, watchdog in between
-2:      move.w  #0x1FFF,d0
+2:      move.w  #255,d0                 | 8 KiB = 256 x 32 bytes
         move.b  d0,REG_WATCHDOG
-3:      move.b  #0x08,(a0)
-        addq.l  #2,a0
+        | movep still writes one byte at a time to every other address,
+        | like move.b, but four of them per instruction: the 1 MiB takes
+        | about a fifth of the time
+3:
+        movep.l d3,0(a0)
+        movep.l d3,8(a0)
+        movep.l d3,16(a0)
+        movep.l d3,24(a0)
+        movep.l d3,32(a0)
+        movep.l d3,40(a0)
+        movep.l d3,48(a0)
+        movep.l d3,56(a0)
+        lea     64(a0),a0
         dbra    d0,3b
         bsr     ls_tick
         dbra    d1,2b
@@ -1926,7 +1938,7 @@ pcm_silence:
         bne     1b
         move.b  d0,REG_BUSREL_PCM
         clr.b   WIN_BUSY
-        movem.l (sp)+,d0-d2/a0
+        movem.l (sp)+,d0-d3/a0
         rts
 
 ipl_name:
