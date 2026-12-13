@@ -3,15 +3,19 @@ name: build
 on:
   push:
     branches: [main, noa]
-    tags: ['v*']
+    tags: ['noacustom-v*']
   pull_request:
 
+# NOA System fork: normal builds only read the repository. Only the release job,
+# which runs for noacustom-v* tags, may write (to create a draft release).
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
 
@@ -22,28 +26,80 @@ jobs:
         run: |
           python3 build.py
           python3 build.py --blank
-          sha256sum out/neocd.bin out/neocd_be.bin out/neocd_blank.bin out/neocd_blank_be.bin | tee out/SHA256SUMS
-
-      - name: Package
-        run: |
-          name="OpenNCD_BIOS_${GITHUB_REF_NAME//\//-}"
-          mkdir -p "dist/$name"
-          cp out/neocd.bin out/neocd_be.bin out/neocd_blank.bin out/neocd_blank_be.bin out/SHA256SUMS "dist/$name/"
-          cp README.md README_ja.md LICENSE CHANGELOG.md "dist/$name/"
-          cp -r docs "dist/$name/"
-          (cd dist && zip -r "$name.zip" "$name")
-          echo "PKG=dist/$name.zip" >> "$GITHUB_ENV"
+          cp out/neocd.bin out/openncd.bin
+          (cd out && sha256sum openncd.bin neocd.bin neocd_be.bin neocd_blank.bin neocd_blank_be.bin | tee SHA256SUMS)
+          (cd out && sha1sum openncd.bin neocd.bin neocd_be.bin neocd_blank.bin neocd_blank_be.bin | tee SHA1SUMS)
 
       - uses: actions/upload-artifact@v4
         with:
-          name: OpenNCD_BIOS
-          path: ${{ env.PKG }}
+          name: OpenNCD_BIOS_build
+          path: |
+            out/openncd.bin
+            out/neocd.bin
+            out/neocd_be.bin
+            out/neocd_blank.bin
+            out/neocd_blank_be.bin
+            out/SHA256SUMS
+            out/SHA1SUMS
 
-      - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/v')
+  release:
+    if: startsWith(github.ref, 'refs/tags/noacustom-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: OpenNCD_BIOS_build
+          path: out
+
+      - name: Check the files and the version
+        run: |
+          (cd out && sha256sum -c SHA256SUMS && sha1sum -c SHA1SUMS)
+          cmp out/openncd.bin out/neocd.bin
+          test "$(stat -c %s out/openncd.bin)" = 524288
+          # noacustom-v1 -> "NoaCustom v1"; it must be the version in the identification text of the ROM.
+          num="${GITHUB_REF_NAME#noacustom-v}"
+          case "$num" in ''|*[!0-9]*) echo "tag $GITHUB_REF_NAME is not noacustom-v<number>"; exit 1 ;; esac
+          version="NoaCustom v$num"
+          # neocd.bin is byteswapped in 16-bit words; neocd_be.bin reads in order.
+          grep -a -q "OpenNCD BIOS $version - " out/neocd_be.bin || { echo "the ROM does not say $version"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "NUM=$num" >> "$GITHUB_ENV"
+
+      - name: Package
+        run: |
+          name="OpenNCD_BIOS_NoaCustom_v$NUM"
+          mkdir -p "dist/$name"
+          cp out/openncd.bin "dist/$name/"
+          (cd "dist/$name" && sha256sum openncd.bin > SHA256SUMS && sha1sum openncd.bin > SHA1SUMS)
+          cp README.md README_ja.md LICENSE CHANGELOG.md "dist/$name/"
+          (cd dist && zip -r "$name.zip" "$name")
+          echo "PKG=dist/$name.zip" >> "$GITHUB_ENV"
+
+      - name: Create a draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        # NOA System fork: a draft only; the release is published by hand after the files are checked.
+        # A draft only; the release is published by hand after the files are checked.
         run: |
-          awk 'NR > 1 && /^## / { if (seen) exit; seen = 1 } seen' CHANGELOG.md > release-notes.md
-          gh release create "$GITHUB_REF_NAME" "$PKG" --draft --title "OpenNCD BIOS ${GITHUB_REF_NAME#v} (NOA System fork)" --notes-file release-notes.md
+          sha1=$(sha1sum out/openncd.bin | cut -d' ' -f1)
+          sha256=$(sha256sum out/openncd.bin | cut -d' ' -f1)
+          {
+            echo "Put the \`openncd.bin\` in the zip into NOA System's \`Library/Firmware/\` without renaming it."
+            echo ""
+            echo "**For now this is for trying it out in NOA developer builds only.** Current NOA accepts \`openncd.bin\` only in its developer builds (as a trial BIOS). Regular builds still need upstream OpenNCD BIOS 2.1 (\`openncd-2.1.bin\`) or Universe BIOS CD 3.3 until a NOA update accepts this version."
+            echo ""
+            echo "zip の中の \`openncd.bin\` を、名前を変えずに NOA System の \`Library/Firmware/\` に置いてください。"
+            echo ""
+            echo "**今は NOA の開発版の build で試すためだけの物です。** 今の NOA は、\`openncd.bin\` を開発版の build でだけ（試しの BIOS として）受けます。NOA の更新でこの版を受けるまでは、普通の build では上流の OpenNCD BIOS 2.1（\`openncd-2.1.bin\`）か Universe BIOS CD 3.3 が要ります。"
+            echo ""
+            echo "- \`openncd.bin\` SHA-1: \`$sha1\`"
+            echo "- \`openncd.bin\` SHA-256: \`$sha256\`"
+            echo ""
+            awk -v h="## $VERSION " 'index($0, h) == 1 { seen = 1; next } seen && /^## / { exit } seen' CHANGELOG.md
+          } > release-notes.md
+          test -s release-notes.md
+          gh release create "$GITHUB_REF_NAME" "$PKG" --draft --title "OpenNCD BIOS $VERSION" --notes-file release-notes.md
