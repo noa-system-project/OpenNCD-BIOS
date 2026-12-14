@@ -1174,7 +1174,7 @@ biosf_cdplayer:
         .equ    NOA_LOGOW,   12
         .equ    NOA_LOGOH,   8
         .equ    NOA_TEXTROW, 20         | LOADING and the dots
-        .equ    NOA_BARCOL,  12         | gauge, 18 cells, 33 steps
+        .equ    NOA_BARCOL,  11         | gauge, 18 cells, 33 steps
         .equ    NOA_BARROW,  22
         .equ    NOA_BARLEN,  18
         .equ    NOA_BARMAX,  32
