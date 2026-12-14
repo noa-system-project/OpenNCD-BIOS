@@ -90,14 +90,6 @@ jobs:
           sha1=$(sha1sum out/openncd.bin | cut -d' ' -f1)
           sha256=$(sha256sum out/openncd.bin | cut -d' ' -f1)
           {
-            echo "Put the \`openncd.bin\` in the zip into NOA System's \`Library/Firmware/\` without renaming it."
-            echo ""
-            echo "**For now this is for trying it out in NOA developer builds only.** Current NOA accepts \`openncd.bin\` only in its developer builds (as a trial BIOS). Regular builds still need upstream OpenNCD BIOS 2.1 (\`openncd-2.1.bin\`) or Universe BIOS CD 3.3 until a NOA update accepts this version."
-            echo ""
-            echo "zip の中の \`openncd.bin\` を、名前を変えずに NOA System の \`Library/Firmware/\` に置いてください。"
-            echo ""
-            echo "**今は NOA の開発版の build で試すためだけの物です。** 今の NOA は、\`openncd.bin\` を開発版の build でだけ（試しの BIOS として）受けます。NOA の更新でこの版を受けるまでは、普通の build では上流の OpenNCD BIOS 2.1（\`openncd-2.1.bin\`）か Universe BIOS CD 3.3 が要ります。"
-            echo ""
             echo "The NOA System logo on the loading screen is not under the zlib License; see \`NOA_ARTWORK.md\` in the zip. / ロード画面の NOA System のロゴは zlib License の対象外です。zip の中の \`NOA_ARTWORK.md\` を見てください。"
             echo ""
             echo "- \`openncd.bin\` SHA-1: \`$sha1\`"
