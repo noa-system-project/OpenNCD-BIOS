@@ -21,7 +21,9 @@
 
 [English README](README.md)
 
-![ロード画面](screenshots/loading.png)
+![OpenNCD BIOS NoaCustom のロード画面](assets/noa/loading.png)
+
+NoaCustom は、ロードの間に NOA System のロゴとゲージを出します。`assets/noa/` を消してビルドすると、元の OpenNCD の画面（[写真](screenshots/loading.png)）になります。
 
 出回っている NEOGEO CD の「互換 BIOS」の多くは、本体からダンプした ROM に数バイトのパッチを当てただけのものです。OpenNCD BIOS はそうではなく、命令も数表もすべてこのプロジェクトのために書いた、または生成したものです。SNK のコードやデータは含みません。どう作ったか、どうやって自分で確かめられるかは [docs/CLEANROOM.md](docs/CLEANROOM.md) にまとめています。
 
@@ -42,15 +44,24 @@
 
 テストした 7 本は、ビューポイント、ザ・キング・オブ・ファイターズ'94、フライングパワーディスク、クイズ キング・オブ・ファイターズ、ティンクルスタースプライツ、真説サムライスピリッツ 武士道烈伝、ART OF FIGHTING 龍虎の拳 外伝です。それ以外は試しておらず、どれも最終面までは遊んでいません。各欄の「プレイ可」が何を指すか、CD-DA をどう確かめたかは [docs/TESTING.md](docs/TESTING.md) を見てください。
 
+**NoaCustom v1：** 上の表は上流の 2.7 の試験の記録です。NoaCustom v1 は、NOA System（Geolith と NeoCD の libretro コア）でしか試していません。
+
 ## 入手と使い方
 
-[Releases](../../releases) から `neocd.bin` をダウンロードするか、下の手順で自分でビルドします。同梱の `neocd_blank.bin` は、ロード画面が真っ黒になるだけで中身は同じ BIOS です。使うときは `neocd.bin` に名前を変えてください。エミュレータごとの設定は [docs/EMULATORS.md](docs/EMULATORS.md) にあります。要点だけ書くと:
+[Releases](../../releases) から zip `OpenNCD_BIOS_NoaCustom_v<N>.zip` をダウンロードするか、下の手順で自分でビルドします。zip に入っている BIOS は `openncd.bin` の 1 つです。
+
+- **NOA System**: `openncd.bin` を、名前を変えずに `Library/Firmware/` に置きます。今は NOA の開発版の build で試すためだけの物です（上の囲みを見てください）。
+- **ほかのエミュレータ**: `neocd.bin` に名前を変えて使います。NoaCustom は NOA System でしか試していません。
+
+エミュレータごとの設定は [docs/EMULATORS.md](docs/EMULATORS.md) にあります。要点だけ書くと:
 
 - **MAME**: `roms/neocdz/neocd.bin` として置きます。チェックサムの警告が出ますがそのまま動きます。MAME は `000-lo.lo` も要求しますが、このプロジェクトでは提供しません。
 - **RetroArch（NeoCD コア）**: `system/neocd/` に置き、コアオプションで選びます。
 - **NeoRaine / Raine**: NeoCD の BIOS として指定します。
 
-上の画像のロード画面が出れば、この BIOS で動いています。
+zip には `neocd_blank.bin`（ロード画面が真っ黒の版）と、ビッグエンディアン版は入っていません。要るときは自分でビルドする（真っ黒の版は `python3 build.py --blank`）か、[上流の Releases](https://github.com/Imaha486/OpenNCD-BIOS/releases) を使ってください。
+
+上の画像の NOA System のロード画面が出れば、この BIOS で動いています。
 
 このリポジトリにはゲーム、ディスクイメージ、SNK の ROM は含まれません。入手方法の案内もしません。
 
@@ -69,7 +80,7 @@ python3 build.py --blank                    # ロード画面が真っ黒な版
 - `neocd.bin`: バイトスワップ形式。エミュレータが読む形式です
 - `neocd_be.bin`: 同じ内容のビッグエンディアン版。逆アセンブラで読むときに使います
 
-ビルド結果は毎回同じになります。`v2.0` のようなタグを push すると、GitHub Actions がビルドして Releases に添付します。
+ビルド結果は毎回同じになります。この fork では、`noacustom-v1` のようなタグを push すると、GitHub Actions がビルドして、zip を付けた draft の Release を作ります。
 
 | ファイル | 内容 |
 |---|---|
@@ -111,6 +122,8 @@ python3 build.py --blank                    # ロード画面が真っ黒な版
 ## 権利表記
 
 OpenNCD BIOS は [zlib ライセンス](LICENSE) で公開しています。`neocd.bin` をエミュレータに同梱するとき、表示を添える必要はありません。改変版を配布する場合は、改変版であることを明示し、オリジナルと偽らないでください。
+
+**OpenNCD BIOS NoaCustom：** [assets/noa/](assets/noa/) の NOA System の絵（ロゴ、ゲージ、ロード画面の写真）は、zlib ライセンスの対象**外**です。条件は [assets/noa/README.md](assets/noa/README.md) にあり、Release の zip には `NOA_ARTWORK.md` の名前で入っています。NoaCustom の `openncd.bin` にはこの絵が入っているので、その条件のとおり、変えない形でだけ配ってください。コードと、`assets/noa/` を消してビルドした物は zlib ライセンスのままで、上の段落はそちらに当てはまります。
 
 バージョン 2.0 までは MIT ライセンスで公開しており、それらの版には引き続き MIT ライセンスが適用されます。
 

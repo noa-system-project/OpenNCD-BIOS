@@ -21,7 +21,9 @@ An original, clean-room replacement system ROM ("BIOS") for **emulated** NEOGEO 
 
 [日本語版 README はこちら](README_ja.md)
 
-![Loading screen](screenshots/loading.png)
+![Loading screen of OpenNCD BIOS NoaCustom](assets/noa/loading.png)
+
+NoaCustom shows the NOA System logo and a gauge while it loads. Built without `assets/noa/`, it shows the plain OpenNCD screen ([screenshot](screenshots/loading.png)).
 
 Most "compatible" NEOGEO CD BIOS images in circulation are dumps of the original ROM with a few bytes patched. OpenNCD BIOS is not one of them: every instruction and every table in it was written or generated for this project. It contains no SNK code or data. See [docs/CLEANROOM.md](docs/CLEANROOM.md) for how that was done and how to check it yourself.
 
@@ -42,15 +44,24 @@ Version 2.7. The same 512 KB image works in two kinds of emulator and picks the 
 
 The seven test games are Viewpoint, The King of Fighters '94, Flying Power Disc (Windjammers), Quiz King of Fighters, Twinkle Star Sprites, Shinsetsu Samurai Spirits Bushidou Retsuden (Samurai Shodown RPG) and Art of Fighting 3. Nothing else has been tried, and none of them was played to the end. Details, including what "play" means for each cell and how CD audio was checked, are in [docs/TESTING.md](docs/TESTING.md).
 
+**NoaCustom v1:** the table above is the test record of upstream 2.7. NoaCustom v1 has been tried only in NOA System, with its Geolith and NeoCD libretro cores.
+
 ## Getting it
 
-Download `neocd.bin` from the [Releases](../../releases) page, or build it yourself (below). `neocd_blank.bin` in the same download is the same BIOS with a plain black loading screen; rename it to `neocd.bin` to use it. Setup for each emulator is in [docs/EMULATORS.md](docs/EMULATORS.md); in short:
+Download the zip `OpenNCD_BIOS_NoaCustom_v<N>.zip` from the [Releases](../../releases) page, or build it yourself (below). The BIOS in the zip is one file, `openncd.bin`.
+
+- **NOA System**: put `openncd.bin` into `Library/Firmware/` without renaming it. For now this is for NOA developer builds only (see the box at the top).
+- **Other emulators**: rename it to `neocd.bin`. NoaCustom has been tried only in NOA System.
+
+Setup for each emulator is in [docs/EMULATORS.md](docs/EMULATORS.md); in short:
 
 - **MAME**: put it at `roms/neocdz/neocd.bin`. MAME warns about the checksum and runs anyway. MAME also wants `000-lo.lo`, which this project does not provide.
 - **RetroArch (NeoCD core)**: put it in `system/neocd/` and select it in the core options.
 - **NeoRaine / Raine**: select it as the NeoCD BIOS.
 
-You know it is running when you see the loading screen shown above.
+The zip has no `neocd_blank.bin` (a plain black loading screen) and no big-endian image. To get them, build them yourself (`python3 build.py --blank` for the black one) or use the [upstream releases](https://github.com/Imaha486/OpenNCD-BIOS/releases).
+
+You know it is running when you see the NOA System loading screen shown above.
 
 This repository contains no games, no disc images and no SNK ROMs, and it will not help you obtain them.
 
@@ -69,7 +80,7 @@ This writes two files to `out/`:
 - `neocd.bin`: byte-swapped word order, the format emulators expect
 - `neocd_be.bin`: the same image in plain big-endian order, for reading in a disassembler
 
-The build is deterministic. Pushing a tag such as `v2.0` makes GitHub Actions build the image and attach it to a release.
+The build is deterministic. In this fork, pushing a tag such as `noacustom-v1` makes GitHub Actions build the image and create a draft release with the zip.
 
 | File | Contents |
 |---|---|
@@ -111,6 +122,8 @@ Bug reports with the emulator, its version and the game are welcome. Before send
 ## Legal
 
 OpenNCD BIOS is released under the [zlib License](LICENSE). You may bundle `neocd.bin` with an emulator without adding any notice. If you distribute a modified version, mark it clearly as modified and do not present it as the original.
+
+**OpenNCD BIOS NoaCustom:** the NOA System artwork in [assets/noa/](assets/noa/) (the logo, the gauge and the loading-screen picture) is **not** under the zlib License. Its terms are in [assets/noa/README.md](assets/noa/README.md); the release zip carries that file as `NOA_ARTWORK.md`. The `openncd.bin` of NoaCustom contains this artwork, so redistribute it only unchanged, as those terms say. The code, and a build made after deleting `assets/noa/`, stay under the zlib License, and the paragraph above applies to them.
 
 Versions up to and including 2.0 were released under the MIT License, which still applies to those versions.
 
