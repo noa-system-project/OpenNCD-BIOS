@@ -87,15 +87,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         # A draft only; the release is published by hand after the files are checked.
         run: |
-          sha1=$(sha1sum out/openncd.bin | cut -d' ' -f1)
-          sha256=$(sha256sum out/openncd.bin | cut -d' ' -f1)
-          {
-            echo "The NOA System logo on the loading screen is not under the zlib License; see \`NOA_ARTWORK.md\` in the zip. / ロード画面の NOA System のロゴは zlib License の対象外です。zip の中の \`NOA_ARTWORK.md\` を見てください。"
-            echo ""
-            echo "- \`openncd.bin\` SHA-1: \`$sha1\`"
-            echo "- \`openncd.bin\` SHA-256: \`$sha256\`"
-            echo ""
-            awk -v h="## $VERSION " 'index($0, h) == 1 { seen = 1; next } seen && /^## / { exit } seen' CHANGELOG.md
-          } > release-notes.md
+          # What NoaCustom is and how it differs first (from the README), then the artwork licence, the hashes and the changelog.
+          sh .github/scripts/release_notes.sh "$VERSION" out/openncd.bin \
+            "https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME" > release-notes.md
           test -s release-notes.md
           gh release create "$GITHUB_REF_NAME" "$PKG" --draft --title "OpenNCD BIOS $VERSION" --notes-file release-notes.md
