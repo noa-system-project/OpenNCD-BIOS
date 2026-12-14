@@ -49,6 +49,7 @@
         .else
         .equ    LS_TILES,       LS_FONT         | text tiles replaced by the loading screen
         .endif
+        .equ    LS_SAVETILES,   LS_SAVE+2+32+2+40*32*2 | where ls_begin keeps those tiles
 
 | private variables (continued from bios.s)
         .equ    CD_TICK,        PV_BASE+0x80
@@ -1048,7 +1049,25 @@ sw_prg2:
         moveq   #0,d4                   | step 1
         bra     sw_copy
 | text tiles, 128 KiB, one byte per word
-sw_fix: move.l  #0x20000,d2
+sw_fix:
+        .ifdef  NOA_LOGO                | NOA System fork: while our screen is up,
+        cmp.b   #0xFF,LS_ACTIVE         | a FIX file for the logo tiles goes to
+        bne     2f                      | their saved copy, so that ls_end puts
+        cmp.l   #LS_FONT*32,d1          | the game's tiles back, not the old ones
+        bcc     1f
+        move.l  #LS_FONT*32,d2          | below them: as before, up to them
+        bra     sw_bytearea
+1:      cmp.l   #LS_TILES*32,d1
+        bcc     2f
+        lea     LS_SAVETILES,a1
+        adda.l  d1,a1
+        move.l  #LS_TILES*32,d2
+        sub.l   d1,d2                   | up to the end of the logo tiles
+        moveq   #0,d4                   | step 1
+        bra     sw_copy
+2:
+        .endif
+        move.l  #0x20000,d2
         bra     sw_bytearea
 | sound program, 64 KiB
 sw_z80: move.l  #0x10000,d2
