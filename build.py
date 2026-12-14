@@ -15,7 +15,13 @@ obj=os.path.join(OUT,'bios.o'); raw=os.path.join(OUT,'bios.raw')
 defs=[x for x in sys.argv[1:] if x.startswith('--defsym')]
 BLANK='--blank' in sys.argv[1:]      # variant whose loading screen stays black
 if BLANK: defs+=['--defsym','LS_BLANK=1']
-run(AS,'-I',os.path.join(ROOT,'src'),'-m68000','--register-prefix-optional',*defs,'-o',obj,'-a='+os.path.join(OUT,'bios.lst'),SRC)
+# NOA System fork: the logo screen, only when assets/noa is there (see noa_logo.py)
+from noa_logo import make_noa_logo, write_include
+noa=None if BLANK else make_noa_logo()
+if noa:
+    write_include(noa,os.path.join(OUT,'noa_logo.s'))
+    defs+=['--defsym','NOA_LOGO=1','--defsym','NOA_NTILES=%d'%noa['ntiles']]
+run(AS,'-I',os.path.join(ROOT,'src'),'-I',OUT,'-m68000','--register-prefix-optional',*defs,'-o',obj,'-a='+os.path.join(OUT,'bios.lst'),SRC)
 run(LD,'-Ttext=0xC00000','--oformat','binary','-e','0xC00000','-o',raw,obj)
 img=bytearray(open(raw,'rb').read())
 assert len(img)<=0x7C000, hex(len(img))
@@ -54,4 +60,4 @@ assert all(img[k:k+2]!=b'\x4E\x75' for k in (0xB00C,0xB00E,0xB016,0xB018,0xB01E,
 SUF='_blank' if BLANK else ''
 open(os.path.join(OUT,'neocd%s_be.bin'%SUF),'wb').write(img)
 open(os.path.join(OUT,'neocd%s.bin'%SUF),'wb').write(swap(img))
-print('built',len(img),'bytes; code end',hex(len(open(raw,'rb').read())))
+print('built',len(img),'bytes; code end',hex(len(open(raw,'rb').read())),'; NOA logo: %s'%('%d tiles'%noa['ntiles'] if noa else 'no'))

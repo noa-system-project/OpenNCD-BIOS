@@ -8,6 +8,7 @@
 > - 忍者コンバット：`SYSTEM_IO` の CD-DA の確かめで、`d0` の上の word を 0 のままにします。
 > - NAM-1975：起動の logo をゲームに渡しません（USER request 1 なし）。
 > - 起動：音の sample の memory を約 4 倍速く埋め、ドライブの回転待ちと重ねます。最初の sector を読むのが約 2.5 秒早くなります。
+> - ロード画面（BIOS が自分で描く時）：NOA System のロゴとゲージを出します。[assets/noa/](assets/noa/) の絵は zlib License の対象**外**です。その folder を消すと、元の OpenNCD の画面で build できます。
 > - build の workflow は、`noacustom-v*` の tag で draft の Release を作ります。
 >
 > **NOA System での使い方：** Release ごとに zip が 1 つ（`OpenNCD_BIOS_NoaCustom_v<N>.zip`）あります。中の `openncd.bin` を、名前を変えずに NOA の `Library/Firmware/` に置いてください。

@@ -8,6 +8,7 @@
 > - Ninja Combat: `SYSTEM_IO` keeps the upper word of `d0` clear in its CD-DA poll.
 > - NAM-1975: the boot logo is not handed to the game (no USER request 1).
 > - Boot: the sample memory is cleared about four times faster, while the drive spins up. The first sector is read about 2.5 seconds earlier.
+> - Loading screen (when the BIOS draws it itself): the NOA System logo and a gauge. The artwork in [assets/noa/](assets/noa/) is **not** under the zlib License; delete that folder to build the plain OpenNCD screen.
 > - The build workflow creates draft releases for `noacustom-v*` tags.
 >
 > **Using it with NOA System:** each release has one zip, `OpenNCD_BIOS_NoaCustom_v<N>.zip`. Put the `openncd.bin` in it into NOA's `Library/Firmware/` without renaming it.

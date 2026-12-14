@@ -1168,6 +1168,18 @@ biosf_cdplayer:
         .equ    LS_BARROW,  16
         .equ    LS_BARCOL,  4
         .equ    LS_BARLEN,  32
+        .ifdef  NOA_LOGO                | NOA System fork: the logo screen
+        .equ    NOA_LOGOCOL, 14         | logo, 12 x 8 tiles
+        .equ    NOA_LOGOROW, 10
+        .equ    NOA_LOGOW,   12
+        .equ    NOA_LOGOH,   8
+        .equ    NOA_TEXTROW, 20         | LOADING and the dots
+        .equ    NOA_BARCOL,  12         | gauge, 18 cells, 33 steps
+        .equ    NOA_BARROW,  22
+        .equ    NOA_BARLEN,  18
+        .equ    NOA_BARMAX,  32
+        .equ    NOA_ERRROW,  24         | read errors (cd_fatal)
+        .endif
 
 | a0 -> zero terminated text, d0 = VRAM address (column major)
 ls_print:
@@ -1217,12 +1229,20 @@ load_screen_init:
 1:      move.w  #0x0020,VRAM_RW
         dbra    d0,1b
         .ifndef LS_BLANK
+        .ifdef  NOA_LOGO
+        cmp.b   #0xFF,LS_ACTIVE         | logo tiles only come with our own
+        bne     3f                      | screen (ls_begin)
+        bsr     noa_draw
+        bra     4f
+3:
+        .endif
         lea     ls_text(pc),a0
         move.w  #0x7000+15*32+LS_ROW,d0
         bsr     ls_print
         lea     ls_name(pc),a0
         move.w  #0x7000+14*32+26,d0
         bsr     ls_print
+4:
         .endif
         clr.w   PV_ANIM
         moveq   #0,d0
@@ -1269,7 +1289,12 @@ ls_bar:
         cmp.w   #LS_BARLEN,d0
         bls     1f
         moveq   #LS_BARLEN,d0
-1:      move.w  #0x20,VRAM_MOD
+1:
+        .ifdef  NOA_LOGO
+        cmp.b   #0xFF,LS_ACTIVE
+        beq     noa_bar
+        .endif
+        move.w  #0x20,VRAM_MOD
         move.w  #0x7000+LS_BARCOL*32+LS_BARROW,VRAM_ADDR
         moveq   #LS_BARLEN-1,d1
 2:      move.w  #0x0010,d2              | empty cell
@@ -1297,6 +1322,12 @@ load_screen_anim:
         and.w   #3,d0                   | 0..3 dots after the text
         move.w  #0x20,VRAM_MOD
         move.w  #0x7000+22*32+LS_ROW,VRAM_ADDR
+        .ifdef  NOA_LOGO
+        cmp.b   #0xFF,LS_ACTIVE
+        bne     3f
+        move.w  #0x7000+22*32+NOA_TEXTROW,VRAM_ADDR
+3:
+        .endif
         moveq   #2,d1
 1:      move.w  #0x0020,d2
         tst.w   d0
@@ -1309,6 +1340,48 @@ load_screen_anim:
         rts
 
 ls_rts: rts
+
+        .ifdef  NOA_LOGO
+| NOA System fork: logo, LOADING and OPENNCD BIOS (d0-d2/a0 saved by the caller)
+noa_draw:
+        move.l  d3,-(sp)
+        lea     noa_map,a0
+        move.w  #0x7000+NOA_LOGOCOL*32+NOA_LOGOROW,d1
+        moveq   #NOA_LOGOH-1,d2
+1:      move.w  #0x20,VRAM_MOD          | one row of the logo
+        move.w  d1,VRAM_ADDR
+        moveq   #NOA_LOGOW-1,d3
+2:      moveq   #0,d0
+        move.b  (a0)+,d0
+        move.w  d0,VRAM_RW
+        dbra    d3,2b
+        addq.w  #1,d1
+        dbra    d2,1b
+        move.l  (sp)+,d3
+        lea     ls_text(pc),a0
+        move.w  #0x7000+15*32+NOA_TEXTROW,d0
+        bsr     ls_print
+        lea     ls_name(pc),a0
+        move.w  #0x7000+14*32+26,d0
+        bra     ls_print
+
+| d0 = step 0..32: one row of the gauge table
+noa_bar:
+        cmp.w   #NOA_BARMAX,d0
+        bls     1f
+        moveq   #NOA_BARMAX,d0
+1:      mulu    #NOA_BARLEN,d0
+        lea     noa_gauge,a0
+        adda.w  d0,a0
+        move.w  #0x20,VRAM_MOD
+        move.w  #0x7000+NOA_BARCOL*32+NOA_BARROW,VRAM_ADDR
+        moveq   #NOA_BARLEN-1,d1
+2:      moveq   #0,d2
+        move.b  (a0)+,d2
+        move.w  d2,VRAM_RW
+        dbra    d1,2b
+        rts
+        .endif
 
 ls_text:
         .asciz  "LOADING"
@@ -1846,6 +1919,9 @@ exc_text:
         .org    0x4300
         .include "cdsys.s"
         .balign 2
+        .ifdef  NOA_LOGO
+        .include "noa_logo.s"           | NOA System fork: generated from assets/noa
+        .endif
 
 |===========================================================================
 | Fixed entry points expected by the emulator

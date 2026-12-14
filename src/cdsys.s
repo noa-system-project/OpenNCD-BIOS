@@ -43,7 +43,12 @@
         .equ    DIRCACHE,       0x116000        | 20 bytes per file
         .equ    DIRMAX,         600
         .equ    LS_SAVE,        0x119000        | saved screen state
-        .equ    LS_TILES,       0x60            | text tiles replaced by the loading screen
+        .equ    LS_FONT,        0x60            | text tiles 0x00-0x5F from the font
+        .ifdef  NOA_LOGO                        | NOA System fork: and the logo after them
+        .equ    LS_TILES,       LS_FONT+NOA_NTILES | text tiles replaced by the loading screen
+        .else
+        .equ    LS_TILES,       LS_FONT         | text tiles replaced by the loading screen
+        .endif
 
 | private variables (continued from bios.s)
         .equ    CD_TICK,        PV_BASE+0x80
@@ -550,6 +555,12 @@ cd_fatal:
         bsr     ls_begin
 1:      movea.l (sp)+,a0
         move.w  #0x7000+10*32+20,d0
+        .ifdef  NOA_LOGO
+        cmp.b   #0xFF,LS_ACTIVE         | NOA System fork: the logo screen has
+        bne     3f                      | LOADING on row 20, use row 24
+        move.w  #0x7000+10*32+NOA_ERRROW,d0
+3:
+        .endif
         bsr     ls_print
 2:      move.b  d0,REG_WATCHDOG
         bra     2b
@@ -1450,16 +1461,27 @@ ls_begin:
         dbra    d0,3b
         lea     UPLOAD_ZONE+1,a0        | our own tiles
         lea     rom_start+0x7C000,a2
-        move.w  #LS_TILES*16-1,d0
+        move.w  #LS_FONT*16-1,d0
 4:      move.w  (a2)+,d1                | ROM word = second byte : first byte
         move.b  d1,(a0)
         lsr.w   #8,d1
         move.b  d1,2(a0)
         addq.l  #4,a0
         dbra    d0,4b
+        .ifdef  NOA_LOGO                | NOA System fork: the logo tiles from 0x60
+        lea     noa_tiles,a2            | (kept out of the system font, which
+        move.w  #NOA_NTILES*32-1,d0     | games load themselves)
+41:     move.b  (a2)+,(a0)
+        addq.l  #2,a0
+        dbra    d0,41b
+        .endif
         move.b  d0,REG_BUSREL_FIX
         clr.b   WIN_BUSY
+        .ifdef  NOA_LOGO
+        lea     noa_palette,a0          | NOA System fork: ls_palette stays as it is
+        .else
         lea     ls_palette,a0
+        .endif
         lea     PALETTES,a1
         moveq   #15,d0
 5:      move.w  (a0)+,(a1)+

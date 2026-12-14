@@ -77,6 +77,8 @@ jobs:
           cp out/openncd.bin "dist/$name/"
           (cd "dist/$name" && sha256sum openncd.bin > SHA256SUMS && sha1sum openncd.bin > SHA1SUMS)
           cp README.md README_ja.md LICENSE CHANGELOG.md "dist/$name/"
+          # the terms of the NOA artwork in the loading screen (not zlib)
+          if [ -d assets/noa ]; then cp assets/noa/README.md "dist/$name/NOA_ARTWORK.md"; fi
           (cd dist && zip -r "$name.zip" "$name")
           echo "PKG=dist/$name.zip" >> "$GITHUB_ENV"
 
@@ -95,6 +97,8 @@ jobs:
             echo "zip の中の \`openncd.bin\` を、名前を変えずに NOA System の \`Library/Firmware/\` に置いてください。"
             echo ""
             echo "**今は NOA の開発版の build で試すためだけの物です。** 今の NOA は、\`openncd.bin\` を開発版の build でだけ（試しの BIOS として）受けます。NOA の更新でこの版を受けるまでは、普通の build では上流の OpenNCD BIOS 2.1（\`openncd-2.1.bin\`）か Universe BIOS CD 3.3 が要ります。"
+            echo ""
+            echo "The NOA System logo on the loading screen is not under the zlib License; see \`NOA_ARTWORK.md\` in the zip. / ロード画面の NOA System のロゴは zlib License の対象外です。zip の中の \`NOA_ARTWORK.md\` を見てください。"
             echo ""
             echo "- \`openncd.bin\` SHA-1: \`$sha1\`"
             echo "- \`openncd.bin\` SHA-256: \`$sha256\`"
