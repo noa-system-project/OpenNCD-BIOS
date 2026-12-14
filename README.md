@@ -7,6 +7,7 @@
 > - Loading screens that a game brings along at `$120000` (hardware mode): the text tiles (id 1) are copied byteswapped, the text map blocks (ids 3 and 4) are drawn, and the text map the game had before the load is put back when the load ends.
 > - Ninja Combat: `SYSTEM_IO` keeps the upper word of `d0` clear in its CD-DA poll.
 > - NAM-1975: the boot logo is not handed to the game (no USER request 1).
+> - Sound: the sound CPU is held in reset while a sound program loads, until the restart at the end of the load. Music and sound effects no longer go missing after a load, depending on its timing.
 > - Boot: the sample memory is cleared about four times faster, while the drive spins up. The first sector is read about 2.5 seconds earlier.
 > - Loading screen (when the BIOS draws it itself): the NOA System logo and a gauge. The artwork in [assets/noa/](assets/noa/) is **not** under the zlib License; delete that folder to build the plain OpenNCD screen.
 > - The build workflow creates draft releases for `noacustom-v*` tags.

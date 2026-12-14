@@ -7,6 +7,7 @@
 > - ゲームが `$120000` に用意するロード画面（hardware mode）：文字の tile（id 1）を byte を入れ替えて写し、文字の地図の block（id 3・4）を描き、ロードが終わる時にロードの前の文字の地図に戻します。
 > - 忍者コンバット：`SYSTEM_IO` の CD-DA の確かめで、`d0` の上の word を 0 のままにします。
 > - NAM-1975：起動の logo をゲームに渡しません（USER request 1 なし）。
+> - 音：音のプログラムを読み込む間、音の CPU を reset に保持し、ロードの最後の再起動で走らせます。ロードの時間しだいで音楽や効果音が出なくなる事が無くなります。
 > - 起動：音の sample の memory を約 4 倍速く埋め、ドライブの回転待ちと重ねます。最初の sector を読むのが約 2.5 秒早くなります。
 > - ロード画面（BIOS が自分で描く時）：NOA System のロゴとゲージを出します。[assets/noa/](assets/noa/) の絵は zlib License の対象**外**です。その folder を消すと、元の OpenNCD の画面で build できます。
 > - build の workflow は、`noacustom-v*` の tag で draft の Release を作ります。

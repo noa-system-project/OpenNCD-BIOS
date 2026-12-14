@@ -1414,6 +1414,10 @@ load_entry:
         cmp.b   #FT_Z80,d0
         bne     le_open
         st      LD_Z80
+        clr.b   REG_Z80RST              | hold the sound CPU until z80_start: let
+                                        | go after the file, it would go on at
+                                        | its old program counter in the new
+                                        | program and could overwrite it
 le_open:
         clr.b   PAT_FILL
         bsr     sink_open
